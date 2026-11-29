@@ -135,10 +135,19 @@ function buildCallerAudioId(phone, callId) {
   return `${phone}_${safeCall || Date.now()}_${rand}`;
 }
 
-function folderCandidates(params) {
-  const extra = [params.SHL, params.SHM].map((f) => String(f || ""));
-  const all = ["1", "2", "3", ...extra].filter((f) => /^\d{1,3}$/.test(f));
-  return [...new Set(all)];
+// נתיבי ההקלטה האפשריים. קודם הנתיב שימות המשיח שולחת בשיחה (path), ואחריו תיקיות ברירת מחדל
+function recordingPaths(params) {
+  const paths = [];
+
+  const sent = String(params.path || params.Path || params.ApiPath || "");
+  if (/^ivr2:\/\d{1,3}\/[\w.\-]+$/.test(sent)) paths.push(sent);
+
+  const folders = ["1", "2", "3", params.SHL, params.SHM]
+    .map((f) => String(f || ""))
+    .filter((f) => /^\d{1,3}$/.test(f));
+  for (const folder of new Set(folders)) paths.push(`ivr2:/${folder}/last.wav`);
+
+  return [...new Set(paths)];
 }
 
 function isBlockedContent(norm) {
@@ -260,7 +269,7 @@ async function handleCall(req, res) {
       session.profileLoaded = true;
     }
 
-    const audio = await yemot.downloadRecording(token, folderCandidates(params));
+    const audio = await yemot.downloadRecording(token, recordingPaths(params));
     if (!audio) return yemot.sendText(res, "לא נמצאה הקלטה תקינה אנא הקלט שוב");
 
     const transcript = (
