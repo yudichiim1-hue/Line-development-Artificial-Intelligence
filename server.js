@@ -4,6 +4,10 @@ try {
   require("dotenv").config();
 } catch (_) {}
 
+// אם השרת קורס בשקט, השגיאה תופיע בלוג במקום להיעלם
+process.on("uncaughtException", (err) => console.error("💥 [Crash] uncaughtException:", err));
+process.on("unhandledRejection", (err) => console.error("💥 [Crash] unhandledRejection:", err));
+
 const crypto = require("crypto");
 const express = require("express");
 
@@ -228,6 +232,7 @@ async function playSong(res, token, target, fileBaseName) {
 // ---------- הנתיב הראשי ----------
 async function handleCall(req, res) {
   const started = Date.now();
+  console.log("▶️ [Handler] התחלה");
 
   if (!isAuthorized(req)) {
     console.warn(`🚫 [Auth] קריאה לא מאושרת מ-${req.ip}`);
@@ -250,6 +255,7 @@ async function handleCall(req, res) {
     const fileBaseName = buildCallerAudioId(phone, callId);
 
     console.log(`📞 [Incoming] phone=${phone} callId=${callId || "none"}`);
+    console.log("✅ [Step] אימות, טוקן וטלפון עברו");
 
     if (callId && markCallSeen(callId)) return yemot.sendGoToRoot(res);
 
